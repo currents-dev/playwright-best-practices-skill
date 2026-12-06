@@ -27,6 +27,10 @@ test("add auth header to requests", async ({ page }) => {
 });
 ```
 
+Since Playwright 1.52, `route.continue()` ignores a `Cookie` header and sends the browser's cookies instead; set cookies with `context.addCookies()`. URL globs in `page.route()` and similar methods no longer support `?` and `[]` since 1.52; use a regular expression for those patterns.
+
+Since Playwright 1.59, `page.route()` returns a disposable, so `await using route = await page.route(...)` removes the route at the end of the block.
+
 ### Modify Request Body
 
 ```typescript
@@ -278,6 +282,18 @@ test("HAR with live fallback", async ({ page, context }) => {
 });
 ```
 
+### Record HAR Without Routing (Playwright 1.60+)
+
+`context.tracing.startHar()` records a HAR on its own, with the same `content`, `mode` and `urlFilter` options as `recordHar`. The HAR is written on `stopHar()` or when the disposable goes out of scope. Since 1.61, HAR files include WebSocket traffic.
+
+```typescript
+test("capture traffic", async ({ context }) => {
+  await using har = await context.tracing.startHar("./recordings/session.har");
+  const page = await context.newPage();
+  await page.goto("/checkout");
+}); // HAR written here
+```
+
 ## Conditional Mocking
 
 ### Mock Based on Request Body
@@ -442,7 +458,7 @@ export const test = base.extend<NetworkFixtures>({
 | Anti-Pattern             | Problem                        | Solution                         |
 | ------------------------ | ------------------------------ | -------------------------------- |
 | Mocking all requests     | Tests don't reflect reality    | Mock only what's necessary       |
-| No cleanup of routes     | Routes persist across tests    | Use fixtures with cleanup        |
+| No cleanup of routes     | Routes persist across tests    | Use fixtures with cleanup, or `await using` (1.59+) |
 | Ignoring request method  | Mock applies to wrong requests | Check `route.request().method()` |
 | Hardcoded mock responses | Brittle, hard to maintain      | Use factories for mock data      |
 

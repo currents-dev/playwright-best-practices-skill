@@ -56,6 +56,17 @@ export class LoginPage {
 }
 ```
 
+Assign locators in the constructor as above. Since Playwright 1.65, test files follow `useDefineForClassFields` from `tsconfig.json`, which is on for `ES2022`+ targets and when no target is set. Field initializers then run before constructor parameter properties are assigned, so this pattern throws `Cannot read properties of undefined`:
+
+```typescript
+class LoginPage {
+  readonly submit = this.page.getByRole("button", { name: "Submit" }); // throws in 1.65+
+  constructor(private readonly page: Page) {}
+}
+```
+
+Move the initialization into the constructor, or set `"useDefineForClassFields": false` in `tsconfig.json`.
+
 ### Usage in Tests
 
 ```typescript

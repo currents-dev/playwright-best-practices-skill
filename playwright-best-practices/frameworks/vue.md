@@ -102,6 +102,8 @@ export default defineConfig({
 
 ### Component Testing
 
+> Since Playwright 1.63, `@playwright/experimental-ct-vue` gets no updates. For new suites, use the stories model from Playwright 1.62 (Vue stories in `*.story.ts` or `.story.vue` files, mounted with the built-in `mount` fixture of `@playwright/test`); see [component-testing.md](../testing-patterns/component-testing.md#stories-model-playwright-162). The config below is for existing suites on the experimental package.
+
 ```typescript
 // playwright-ct.config.ts
 import { defineConfig, devices } from '@playwright/experimental-ct-vue';

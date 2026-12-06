@@ -315,7 +315,7 @@ class LoginPage {
 }
 ```
 
-Add intent-revealing methods or skip the page object entirely.
+Add intent-revealing methods or skip the page object entirely. This shape also fails at runtime in Playwright 1.65+, because field initializers run before the `page` parameter property is assigned (see [page-object-model.md](../core/page-object-model.md#page-class)).
 
 ### Monolithic fixtures
 

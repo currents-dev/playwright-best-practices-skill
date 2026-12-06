@@ -47,13 +47,12 @@ export default defineConfig({
 
 ```typescript
 // fixtures/extension.ts
-import { test as base, chromium, BrowserContext, Page } from "@playwright/test";
+import { test as base, chromium, BrowserContext } from "@playwright/test";
 import path from "path";
 
 type ExtensionFixtures = {
   context: BrowserContext;
   extensionId: string;
-  backgroundPage: Page;
 };
 
 export const test = base.extend<ExtensionFixtures>({
@@ -84,15 +83,6 @@ export const test = base.extend<ExtensionFixtures>({
     extensionId = serviceWorker.url().split("/")[2];
 
     await use(extensionId);
-  },
-
-  backgroundPage: async ({ context }, use) => {
-    // For Manifest V2 extensions
-    const backgroundPage =
-      context.backgroundPages()[0] ||
-      (await context.waitForEvent("backgroundpage"));
-
-    await use(backgroundPage);
   },
 });
 
@@ -126,7 +116,7 @@ test("load MV3 extension", async () => {
 
 ### Manifest V2 (Background Page)
 
-Legacy only: current bundled Chromium no longer supports Manifest V2. The following example requires an older compatible browser; use Manifest V3 with current Playwright.
+Legacy only: Playwright 1.55 dropped Chromium Manifest V2 support, and since 1.56 the `backgroundpage` event is deprecated and never emitted, and `context.backgroundPages()` returns an empty list. The example below only works on Playwright 1.54 or older with a compatible browser. On current Playwright, use Manifest V3 and reach the extension through `context.serviceWorkers()`.
 
 ```typescript
 test("load MV2 extension", async () => {
@@ -488,7 +478,7 @@ test("request permissions", async ({ context, extensionId }) => {
 | Not waiting for service worker | Race conditions       | Wait for `serviceworker` event           |
 | Hardcoding extension ID        | ID changes on reload  | Extract ID from service worker URL       |
 | Testing packed extensions only | Slow iteration        | Test unpacked during development         |
-| Ignoring MV3 differences       | Breaking changes      | Test both MV2 and MV3 if supporting both |
+| Still testing MV2 extensions   | Unsupported since Playwright 1.55 | Migrate to MV3 and test through `context.serviceWorkers()` |
 
 ## Related References
 

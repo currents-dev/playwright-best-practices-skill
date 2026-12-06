@@ -250,29 +250,22 @@ test("upload generated file", async ({ page }) => {
 test("drag and drop file upload", async ({ page }) => {
   await page.goto("/upload");
 
-  const dropzone = page.getByTestId("dropzone");
-
-  // Create a DataTransfer with the file
-  const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
-
-  // Read file and add to DataTransfer
-  const buffer = fs.readFileSync("./fixtures/image.png");
-  await page.evaluate(
-    async ([dataTransfer, data]) => {
-      const file = new File([new Uint8Array(data)], "image.png", {
-        type: "image/png",
-      });
-      dataTransfer.items.add(file);
-    },
-    [dataTransfer, [...buffer]] as const,
-  );
-
-  // Dispatch drop event
-  await dropzone.dispatchEvent("drop", { dataTransfer });
+  // Playwright 1.60+: dispatches dragenter, dragover and drop with a real
+  // DataTransfer. Throws if the zone's dragover handler doesn't accept the drop.
+  await page.getByTestId("dropzone").drop({ files: "./fixtures/image.png" });
 
   await expect(page.getByText("image.png uploaded")).toBeVisible();
 });
+
+test("drop text and links", async ({ page }) => {
+  await page.goto("/editor");
+  await page.getByTestId("dropzone").drop({
+    data: { "text/plain": "hello", "text/uri-list": "https://example.com" },
+  });
+});
 ```
+
+On Playwright 1.59 or older, build a `DataTransfer` with `page.evaluateHandle()` and call `dropzone.dispatchEvent("drop", { dataTransfer })`.
 
 ### Simpler Drag and Drop
 

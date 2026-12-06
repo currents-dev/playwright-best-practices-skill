@@ -271,6 +271,8 @@ test('verifies drag visual feedback', async ({ page }) => {
 
 ## File Drop Zone
 
+To exercise the drop handler itself, use `locator.drop()` (Playwright 1.60+): `await dropZone.drop({ files: { name: 'report.pdf', mimeType: 'application/pdf', buffer } })`. It fires `dragenter`, `dragover` and `drop`, and throws if the zone rejects the drop. See [file-operations.md](file-operations.md#drag-and-drop).
+
 ```typescript
 import { test, expect } from '@playwright/test';
 import path from 'path';

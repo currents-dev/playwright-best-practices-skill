@@ -374,6 +374,8 @@ test.describe('error boundary', () => {
 **Use when**: Testing complex interactive components in isolation—data tables, form wizards, rich editors. Needs real browser but not full app.
 **Avoid when**: Component depends heavily on backend data or routing—use E2E instead.
 
+> Since Playwright 1.63, `@playwright/experimental-ct-react` gets no updates. For new suites, use the stories model from Playwright 1.62 (`*.story.tsx` files rendered by a gallery page, mounted with the built-in `mount` fixture of `@playwright/test`); see [component-testing.md](../testing-patterns/component-testing.md#stories-model-playwright-162). The example below is for existing suites on the experimental package.
+
 ```typescript
 // playwright-ct.config.ts
 import { defineConfig, devices } from '@playwright/experimental-ct-react';

@@ -147,6 +147,8 @@ test.describe("Products API", () => {
 - Third-party iframe interactions
 - Anything requiring multiple pages or browser contexts
 
+The example below uses the experimental React package, which gets no updates since Playwright 1.63. For new suites use the stories model (Playwright 1.62+) described in [component-testing.md](../testing-patterns/component-testing.md#stories-model-playwright-162); the trade-offs listed here are the same.
+
 ```typescript
 import { test, expect } from "@playwright/experimental-ct-react";
 import { ContactForm } from "../src/components/ContactForm";

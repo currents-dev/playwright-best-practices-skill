@@ -69,7 +69,7 @@ test("capture errors with location", async ({ page }) => {
       errors.push({
         message: msg.text(),
         location: location
-          ? `${location.url}:${location.lineNumber}`
+          ? `${location.url}:${location.line}`
           : undefined,
       });
     }
@@ -193,6 +193,23 @@ test("no uncaught exceptions", async ({ page }) => {
   ).toHaveLength(0);
 });
 ```
+
+### Read Recent Messages Without a Listener (Playwright 1.56+)
+
+`page.consoleMessages()` and `page.pageErrors()` return up to 200 recent entries, so a check at the end of a test needs no `page.on()` set up beforehand. Since 1.59 they return only entries since the last navigation by default; pass `{ filter: "all" }` for everything.
+
+```typescript
+test("no errors after checkout", async ({ page }) => {
+  await page.goto("/checkout");
+  await page.getByRole("button", { name: "Pay" }).click();
+
+  const errors = (await page.consoleMessages()).filter((m) => m.type() === "error");
+  expect(errors.map((m) => m.text())).toEqual([]);
+  expect(await page.pageErrors()).toEqual([]);
+});
+```
+
+`ConsoleMessage.location()` returns `line` and `column` since Playwright 1.60; `lineNumber` and `columnNumber` are deprecated.
 
 ### Capture Error Details
 
@@ -338,7 +355,7 @@ export const test = base.extend<ConsoleFixtures>({
         type: msg.type(),
         text: msg.text(),
         location: location
-          ? { url: location.url, line: location.lineNumber }
+          ? { url: location.url, line: location.line }
           : undefined,
         timestamp: Date.now(),
       });

@@ -1,5 +1,7 @@
 # Component Testing
 
+> **Status**: Playwright 1.62 introduced a new component testing model built into `@playwright/test`: stories and a gallery page served by your own dev server, mounted with the built-in `mount` fixture. Since 1.63, `@playwright/experimental-ct-react`, `-ct-react17` and `-ct-vue` no longer receive updates. `-ct-svelte` was removed in 1.59, and `-ct-vue2` and `-ct-solid` stopped receiving updates in 1.49. **Use the [stories model](#stories-model-playwright-162) for new suites.** The sections after it cover the experimental packages for suites that still use them; migrate those suites with the official migration guide (playwright.dev/docs/test-components).
+
 ## Table of Contents
 
 1. [Setup & Configuration](#setup--configuration)
@@ -9,6 +11,41 @@
 5. [Slots & Children](#slots--children)
 6. [Mocking Dependencies](#mocking-dependencies)
 7. [Framework-Specific Patterns](#framework-specific-patterns)
+
+## Stories Model (Playwright 1.62+)
+
+A **story** is a small wrapper that puts the component in one scenario (props, providers, mock data) and lives next to the component. A **gallery** page, served by your dev server at `baseURL`, renders a story by id. `mount(storyId, props?)` navigates to the gallery and returns a `Locator` scoped to the story root. Callbacks stay inside the story, which records what happened in a hidden input that the test asserts on.
+
+```tsx
+// src/components/Button.story.tsx
+import { useState } from "react";
+import { Button } from "./Button";
+
+export const Primary = () => <Button title="Submit" />;
+
+export const CountsClicks = () => {
+  const [clicks, setClicks] = useState(0);
+  return (
+    <>
+      <Button title="Submit" onClick={() => setClicks((c) => c + 1)} />
+      <form hidden><input data-testid="click-count" readOnly value={String(clicks)} /></form>
+    </>
+  );
+};
+```
+
+```typescript
+// tests/components/button.spec.ts: plain @playwright/test, no ct package
+import { test, expect } from "@playwright/test";
+
+test("counts clicks", async ({ mount }) => {
+  const component = await mount("components/Button/CountsClicks");
+  await component.getByRole("button").click();
+  await expect(component.getByTestId("click-count")).toHaveValue("1");
+});
+```
+
+Point the project's `baseURL` (and `webServer.url`) at the gallery page. `component.update(props)` re-renders with new props without remounting, and `component.unmount()` tears down. Pass the story type to type-check props: `mount<typeof WithTitle>("Button/WithTitle", { title: "Hello" })`.
 
 ## Setup & Configuration
 
@@ -21,11 +58,8 @@ npm init playwright@latest -- --ct
 # Vue
 npm init playwright@latest -- --ct
 
-# Svelte
-npm init playwright@latest -- --ct
-
-# Solid
-npm init playwright@latest -- --ct
+# Svelte: @playwright/experimental-ct-svelte was removed in 1.59; use the stories model
+# Solid: @playwright/experimental-ct-solid gets no updates since 1.49; use the stories model
 ```
 
 ### Configuration
@@ -481,6 +515,8 @@ test("v-model binding", async ({ mount }) => {
 ```
 
 ### Svelte Testing
+
+> `@playwright/experimental-ct-svelte` was removed in Playwright 1.59. The example below only works on 1.58 or older; on current versions write a Svelte story and use the [stories model](#stories-model-playwright-162).
 
 ```tsx
 import { test, expect } from "@playwright/experimental-ct-svelte";

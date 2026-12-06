@@ -241,7 +241,7 @@ test('removes one file from selection', async ({ page }) => {
 
 ## Drag-and-Drop Zones
 
-When a drop zone has an underlying `input[type="file"]`, target it directly for file selection. To exercise a drop-event handler itself, dispatch a `drop` event with a real `DataTransfer` handle (see [file-operations.md](file-operations.md#drag-and-drop)).
+When a drop zone has an underlying `input[type="file"]`, target it directly for file selection. To exercise a drop-event handler itself, call `dropZone.drop({ files })` (Playwright 1.60+), which fires the drag events with a real `DataTransfer` (see [file-operations.md](file-operations.md#drag-and-drop)).
 
 ```typescript
 test('uploads via drop zone', async ({ page }) => {

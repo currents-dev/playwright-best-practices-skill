@@ -112,11 +112,9 @@ test.describe("Checkout Flow", () => {
 
 Test individual components in isolation using Playwright Component Testing.
 
-```bash
-npm init playwright@latest -- --ct
-```
+Since Playwright 1.62, component tests use plain `@playwright/test`: stories rendered by a gallery page your dev server serves, mounted with the built-in `mount` fixture. The `@playwright/experimental-ct-*` packages get no updates since 1.63.
 
-For comprehensive component testing patterns including mounting, props, events, slots, mocking, and framework-specific examples (React, Vue, Svelte), see **[component-testing.md](../testing-patterns/component-testing.md)**.
+For the stories model and the legacy experimental packages (mounting, props, events, slots, mocking, framework-specific examples), see **[component-testing.md](../testing-patterns/component-testing.md)**.
 
 ## API Tests
 
@@ -279,7 +277,7 @@ export default defineConfig({
 ### Update Snapshots
 
 ```bash
-# Update all snapshots
+# Update snapshots that differ (bare flag means "changed" since 1.50; use =all to rewrite every snapshot)
 npx playwright test --update-snapshots
 
 # Update specific test
