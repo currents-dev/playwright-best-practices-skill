@@ -15,6 +15,8 @@ This skill provides comprehensive guidance for all aspects of Playwright test de
 
 Consult these references based on what you're doing:
 
+The flaky tests, debugging, sharding and reporting references end with optional Currents steps; the rest of their advice does not need Currents.
+
 ### Writing New Tests
 
 **When to use**: Creating new test files, writing test cases, implementing test scenarios
