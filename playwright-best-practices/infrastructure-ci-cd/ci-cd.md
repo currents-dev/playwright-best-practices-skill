@@ -137,7 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # Use latest or more appropriate playwright version (match package.json)
-      image: mcr.microsoft.com/playwright:v1.40.0-jammy
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v4
 
@@ -160,7 +160,7 @@ jobs:
 ### Dockerfile
 
 ```dockerfile
-FROM mcr.microsoft.com/playwright:v1.40.0-jammy
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 WORKDIR /app
 

@@ -21,7 +21,7 @@ docker run --rm \
   -w /app \
   -e CI=true \
   -e BASE_URL=http://host.docker.internal:3000 \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   bash -c "npm ci && npx playwright test"
 ```
 
@@ -33,16 +33,18 @@ docker run --rm \
   -v $(pwd)/playwright-report:/app/playwright-report \
   -v $(pwd)/test-results:/app/test-results \
   -w /app \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   bash -c "npm ci && npx playwright test"
 ```
+
+The image tag must match the `@playwright/test` version in `package.json`. The examples use `v1.65.2`; replace it with your version. Images based on Ubuntu 22.04 (`-jammy`) and 26.04 (`-resolute`) also exist. Since Playwright 1.65 the images ship Node.js 26, and Playwright no longer tests on Node.js 20.
 
 ### Custom Dockerfile
 
 Build a custom image when you need additional dependencies or pre-installed packages:
 
 ```dockerfile
-FROM mcr.microsoft.com/playwright:v1.48.0-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 WORKDIR /app
 
@@ -101,7 +103,7 @@ services:
       - /var/lib/postgresql/data
 
   e2e:
-    image: mcr.microsoft.com/playwright:v1.48.0-noble
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
     working_dir: /app
     volumes:
       - .:/app
@@ -133,7 +135,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.48.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
@@ -146,7 +148,7 @@ jobs:
 
 ```yaml
 test:
-  image: mcr.microsoft.com/playwright:v1.48.0-noble
+  image: mcr.microsoft.com/playwright:v1.65.2-noble
   script:
     - npm ci
     - npx playwright test
@@ -158,7 +160,7 @@ test:
 pipeline {
     agent {
         docker {
-            image 'mcr.microsoft.com/playwright:v1.48.0-noble'
+            image 'mcr.microsoft.com/playwright:v1.65.2-noble'
             args '-u root'
         }
     }
@@ -180,7 +182,7 @@ VS Code Dev Container or GitHub Codespaces configuration:
 ```json
 {
   "name": "Playwright Dev",
-  "image": "mcr.microsoft.com/playwright:v1.48.0-noble",
+  "image": "mcr.microsoft.com/playwright:v1.65.2-noble",
   "features": {
     "ghcr.io/devcontainers/features/node:latest": {
       "version": "20"
@@ -256,7 +258,7 @@ Match user IDs or run as root:
 ```bash
 docker run --rm -u $(id -u):$(id -g) \
   -v $(pwd):/app -w /app \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   npx playwright test
 ```
 
@@ -265,7 +267,7 @@ docker run --rm -u $(id -u):$(id -g) \
 Docker Desktop I/O overhead. Copy files instead of mounting:
 
 ```dockerfile
-FROM mcr.microsoft.com/playwright:v1.48.0-noble
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 WORKDIR /app
 COPY . .
 RUN npm ci
@@ -278,6 +280,6 @@ Or use delegated mount:
 docker run --rm \
   -v $(pwd):/app:delegated \
   -w /app \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   bash -c "npm ci && npx playwright test"
 ```

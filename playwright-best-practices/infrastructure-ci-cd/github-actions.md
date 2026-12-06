@@ -208,7 +208,7 @@ jobs:
     timeout-minutes: 30
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.48.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
 
     steps:
       - uses: actions/checkout@v4
