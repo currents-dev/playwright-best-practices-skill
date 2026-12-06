@@ -115,6 +115,8 @@ npx playwright merge-reports --reporter=html,json,junit ./all-blob-reports
 PLAYWRIGHT_HTML_REPORT=merged-report npx playwright merge-reports --reporter=html ./all-blob-reports
 ```
 
+When merging runs from several environments (OS, browser channel), tag each run in its config so the merged report keeps them apart: `tag: process.env.CI_ENV_TAG` (a tag starting with `@`, Playwright 1.57+). Since 1.58, the Speedboard tab of a merged HTML report shows a timeline of the shards.
+
 **GitHub Actions merge job:**
 
 ```yaml
@@ -284,6 +286,7 @@ jobs:
 | 200+ tests, > 15 min             | `'50%'` in CI  | 4-8    | Keep feedback under 10 min              |
 | Flaky due to resource contention | Reduce to 2    | Keep   | Less CPU/memory pressure                |
 | Tests modify shared database     | 1 or isolate   | Useful | Sharding splits files; workers run them |
+| A few tests share one resource   | Keep           | Keep   | Give them a test lock (Playwright 1.63+), see [flaky-tests.md](../debugging/flaky-tests.md) |
 | CI has limited resources         | 1 or `'25%'`   | More   | Compensate with more machines           |
 
 | Aspect         | Workers (separate processes) | Shards (across machines)   |
@@ -303,7 +306,7 @@ jobs:
 | Hardcoded shared user account           | Race conditions in parallel runs         | Each test creates unique data                        |
 | Sharding without blob reporter          | Each shard produces separate HTML report | Configure `reporter: [['blob']]` for CI              |
 | Sharding with 3 tests                   | Setup overhead exceeds time saved        | Only shard when suite > 5 minutes                    |
-| `test.describe.serial()` everywhere     | Kills parallelism, creates dependencies  | Use only when tests genuinely need prior state       |
+| `test.describe.serial()` everywhere     | Kills parallelism, creates dependencies  | Use only when tests genuinely need prior state; for a shared resource use a test lock (1.63+) |
 | Workers > CPU cores                     | Context switching overhead               | Use `'50%'` or auto-detect                           |
 | Missing `fail-fast: false` in CI matrix | One shard failure cancels others         | Always set `fail-fast: false` for sharded strategies |
 
@@ -327,6 +330,7 @@ jobs:
   npx playwright test --shard=1/10   # ok if 10 files
   npx playwright test --shard=1/20   # too many, some shards empty
   ```
+- **No test matches in any shard**. Since Playwright 1.65 a sharded run fails with "No tests found" when no shard has a matching test, for example after a `--grep` that matches nothing. Add `--pass-with-no-tests` if that is expected. An empty shard still passes when other shards have tests.
 
 ### Merged report missing results
 

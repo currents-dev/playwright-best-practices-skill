@@ -19,9 +19,11 @@ npm init playwright@latest                    # scaffold config + first test
 npx playwright test --config=custom.config.ts # use alternate config
 npx playwright test --project=chromium        # run single project
 npx playwright test --reporter=html           # override reporter
+npx playwright test --add-reporter=dot        # add a reporter on top of the configured ones (1.63+)
 npx playwright test --grep @smoke             # run tests tagged @smoke
 npx playwright test --grep-invert @slow       # exclude @slow tests
 npx playwright show-report                    # open last HTML report
+npx playwright show-report report.zip         # open a zipped report without unzipping (1.60+)
 DEBUG=pw:api npx playwright test              # verbose logging
 ```
 
@@ -54,7 +56,7 @@ DEBUG=pw:api npx playwright test              # verbose logging
 | Pre-release validation | Multi-project: chromium + firefox + webkit |
 | Mobile-responsive app | Add mobile projects alongside desktop |
 | Auth + non-auth tests | Setup project with dependencies |
-| Tight CI budget | Chromium on PRs; all browsers on main |
+| Tight CI budget | Chromium on PRs; all browsers on main (see [Opt-in Projects](#opt-in-projects-playwright-164)) |
 
 ### globalSetup vs Setup Projects vs Fixtures
 
@@ -231,6 +233,41 @@ export default defineConfig({
 });
 ```
 
+### webServer Readiness from Logs (Playwright 1.57+)
+
+**Use when**: The server has no HTTP health check, or picks its own port. `wait` waits for a log line instead of polling `url`. Named capture groups become environment variables (`my_server_port` becomes `MY_SERVER_PORT`).
+
+```ts
+export default defineConfig({
+  webServer: {
+    command: 'npm run start',
+    wait: { stdout: /Listening on port (?<my_server_port>\d+)/ },
+    // Send SIGTERM instead of SIGKILL on shutdown (Playwright 1.50+)
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 500 },
+  },
+  use: { baseURL: `http://localhost:${process.env.MY_SERVER_PORT ?? 3000}` },
+});
+```
+
+### Opt-in Projects (Playwright 1.64+)
+
+**Use when**: You want every browser configured but a plain `npx playwright test` to run only one.
+
+```ts
+export default defineConfig({
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, default: false },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, default: false },
+  ],
+});
+```
+
+```bash
+npx playwright test                    # chromium only
+npx playwright test --project="*"      # all projects, e.g. on CI
+```
+
 ### globalSetup / globalTeardown
 
 **Use when**: One-time non-browser work like seeding a database. Runs once per test run.
@@ -243,6 +280,7 @@ export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/setup.ts',
   globalTeardown: './e2e/teardown.ts',
+  // Playwright 1.49+ also accepts arrays: ['./e2e/db-setup.ts', './e2e/cache-setup.ts']
 });
 ```
 
@@ -375,6 +413,20 @@ export default defineConfig({
   },
 });
 ```
+
+### Newer Config Options
+
+| Option | Since | What it does |
+|--------|-------|--------------|
+| `failOnFlakyTests: !!process.env.CI` | 1.52 | Fail the run if any test passed only on retry (same as `--fail-on-flaky-tests`) |
+| `retryStrategy: 'isolated'` | 1.62 | Run retries at the end, one by one in a single worker, so they don't interfere with the rest of the suite |
+| `captureGitInfo: { commit: true, diff: true }` | 1.51 | Store git commit and diff in the HTML report metadata |
+| `tag: '@ci-linux'` | 1.57 | Add a tag to every test in the run; useful when merging reports from several environments |
+| `tsconfig: './tsconfig.test.json'` | 1.49 | One tsconfig for all imported files |
+| Project `workers: 1` | 1.52 | Limit concurrency for one project, e.g. tests sharing one account |
+| `use: { reducedMotion, forcedColors, contrast }` | 1.63 | Standalone media emulation options |
+
+Device descriptors forward `screen` since Playwright 1.64, so `window.screen` and media queries see the emulated screen size. Set `screen: undefined` after `...devices[...]` to keep the old behaviour.
 
 ## Anti-Patterns
 

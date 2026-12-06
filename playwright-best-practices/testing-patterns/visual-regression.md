@@ -182,6 +182,12 @@ export default defineConfig({
 });
 ```
 
+**Smaller baselines with WebP**: name the snapshot `.webp` (Playwright 1.62+) to store it as lossless WebP, or set `expect: { toHaveScreenshot: { type: 'webp' } }` in config to store every unnamed screenshot as WebP (Playwright 1.64+).
+
+```typescript
+await expect(page).toHaveScreenshot('homepage.webp');
+```
+
 ### CI Configuration
 
 **Use when**: Running visual tests in CI. Consistent rendering is critical—the same test must produce identical screenshots every time.
@@ -201,7 +207,7 @@ jobs:
   visual-tests:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.48.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v4
 
@@ -229,7 +235,7 @@ jobs:
 
 ```bash
 docker run --rm -v $(pwd):/work -w /work \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   npx playwright test --update-snapshots --project=visual
 ```
 
@@ -239,7 +245,7 @@ docker run --rm -v $(pwd):/work -w /work \
 {
   "scripts": {
     "test:visual": "npx playwright test --project=visual",
-    "test:visual:update": "docker run --rm -v $(pwd):/work -w /work mcr.microsoft.com/playwright:v1.48.0-noble npx playwright test --update-snapshots --project=visual"
+    "test:visual:update": "docker run --rm -v $(pwd):/work -w /work mcr.microsoft.com/playwright:v1.65.2-noble npx playwright test --update-snapshots --project=visual"
   }
 }
 ```
@@ -402,8 +408,14 @@ test.describe('Card component', () => {
 **Use when**: Intentionally changed UI—design refresh, rebrand, new feature. Never update when diff is unexpected.
 
 ```bash
-# Update all snapshots
+# Update snapshots that differ (bare flag means "changed")
 npx playwright test --update-snapshots
+
+# Rewrite every snapshot, even unchanged ones (Playwright 1.50+)
+npx playwright test --update-snapshots=all
+
+# Write only missing snapshots; the run passes (Playwright 1.64+)
+npx playwright test --update-snapshots=missing
 
 # Update for specific file
 npx playwright test tests/landing.spec.ts --update-snapshots
@@ -411,6 +423,8 @@ npx playwright test tests/landing.spec.ts --update-snapshots
 # Update for specific project
 npx playwright test --project=chromium --update-snapshots
 ```
+
+Before Playwright 1.50, `all` meant "update failed snapshots". It now rewrites every snapshot, so use the bare flag or `changed` for normal updates. Since 1.64, `missing` passes the run, so CI can create baselines for new tests and check the existing ones in one run.
 
 **Workflow for reviewing changes:**
 
@@ -517,6 +531,7 @@ export default defineConfig({
 | Threshold: design system | `threshold: 0`, `maxDiffPixels: 0` | Zero tolerance |
 | Threshold: content pages | `maxDiffPixelRatio: 0.01`, `threshold: 0.2` | Minor anti-aliasing variance |
 | Threshold: charts/graphs | `maxDiffPixels: 200`, `threshold: 0.3` | Anti-aliasing on curves varies |
+| Structure, not pixels (headings, links, landmarks) | `toMatchAriaSnapshot()` (Playwright 1.49+), see [assertions-waiting.md](../core/assertions-waiting.md#aria-snapshot-assertions) | Immune to fonts, rendering and OS differences |
 
 ## Anti-Patterns
 
@@ -543,7 +558,7 @@ export default defineConfig({
 
 ```bash
 docker run --rm -v $(pwd):/work -w /work \
-  mcr.microsoft.com/playwright:v1.48.0-noble \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   npx playwright test --update-snapshots --project=visual
 ```
 
@@ -573,14 +588,14 @@ Check HTML report diff image to determine if it's regression or noise.
 ```json
 {
   "devDependencies": {
-    "@playwright/test": "latest"
+    "@playwright/test": "1.65.2"
   }
 }
 ```
 
 ```yaml
 container:
-  image: mcr.microsoft.com/playwright:v1.48.0-noble
+  image: mcr.microsoft.com/playwright:v1.65.2-noble
 ```
 
 ### Animations cause random diff failures

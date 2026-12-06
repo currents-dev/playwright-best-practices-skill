@@ -54,6 +54,11 @@ npx playwright test --workers=1
 
 # Run in CI-like conditions locally
 CI=true npx playwright test --repeat-each=10
+
+# Random order exposes tests that depend on each other (Playwright 1.64+)
+npx playwright test --shuffle
+# The seed is printed at the start; pass it to reproduce the same order
+npx playwright test --shuffle 271828182
 ```
 
 ### Reproduction Strategies
@@ -64,6 +69,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   use: {
     trace: "on-first-retry", // Capture trace on retry
+    // Or keep a trace of every attempt of a failing test, to compare
+    // the passing and failing runs (Playwright 1.59+):
+    // trace: "retain-on-failure-and-retries",
     video: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -81,6 +89,8 @@ test.afterEach(async ({}, testInfo) => {
   }
 });
 ```
+
+To fail the CI run whenever a test passes only on retry, set `failOnFlakyTests: !!process.env.CI` in the config (Playwright 1.52+) or pass `--fail-on-flaky-tests`.
 
 ## Root Cause Analysis
 
@@ -274,6 +284,22 @@ export const test = base.extend<{}, { workerStorageState: string }>({
 });
 ```
 
+**Problem: A few tests need a resource that can't be shared**
+
+When tests touch one global setting or an external service that doesn't allow concurrent use, give them a named lock (Playwright 1.63+) instead of making the whole file serial. Tests with the same lock never run at the same time, across files, workers and projects; everything else stays parallel.
+
+```typescript
+test("update user settings", { lock: "user-settings" }, async ({ page }) => {
+  // Never runs at the same time as other tests holding "user-settings"
+});
+
+// Whole file or group (Playwright 1.64+)
+test.describe.configure({ lock: "user-settings" });
+
+// Run with no other test running at all (Playwright 1.65+)
+test("restart the server", { lock: "-exclusive-" }, async () => {});
+```
+
 ### Test-Suite-Driven Flakiness (State Leaks)
 
 **Problem: Tests affect each other**
@@ -340,7 +366,7 @@ cpulimit -l 50 -- npx playwright test
 docker run -it --rm \
   -v $(pwd):/work \
   -w /work \
-  mcr.microsoft.com/playwright:v1.40.0-jammy \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   npx playwright test
 ```
 
@@ -468,6 +494,9 @@ await expect(page.locator(".items")).toHaveCount(5);
 // playwright.config.ts - Limit retries to avoid masking issues
 export default defineConfig({
   retries: process.env.CI ? 2 : 0, // Only retry in CI
+  // Run retries at the end, one at a time in a single worker, so load from
+  // the rest of the suite doesn't affect them (Playwright 1.62+)
+  retryStrategy: "isolated",
   expect: {
     timeout: 10000, // Reasonable assertion timeout
   },

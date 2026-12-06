@@ -68,6 +68,16 @@ Features:
 - Network logs
 - Console logs
 
+### Tools for Coding Agents
+
+| Tool | Since | Use |
+|------|-------|-----|
+| `npx playwright init-agents --loop=claude` (or `vscode`, `opencode`) | 1.56 | Generates planner, generator and healer agent definitions. Run it again after upgrading Playwright |
+| `npx playwright test --debug=cli` | 1.59 | Pauses the test and prints a session that `playwright-cli attach <id>` connects to, for stepping without a GUI |
+| `npx playwright trace ...` | 1.59 | Reads a trace from the terminal (see [below](#analyze-traces-from-the-command-line)) |
+| `npx playwright mcp`, `npx playwright cli` | 1.62 | Playwright MCP server and `playwright-cli`, bundled with Playwright |
+| "Copy prompt" button | 1.51 | In the HTML report, trace viewer and UI mode: copies the error and its context as an LLM prompt |
+
 ### Debug in Code
 
 ```typescript
@@ -93,8 +103,17 @@ export default defineConfig({
     trace: "on-first-retry", // Record on retry
     // trace: 'on',                 // Always record
     // trace: 'retain-on-failure',  // Keep only failures
+    // trace: 'retain-on-failure-and-retries', // Record every run, keep all attempts of a failing test (1.59+)
   },
 });
+```
+
+Since Playwright 1.63, `trace` also takes an object that picks the snapshots recorded on every action. With `aria` and `screen` snapshots, the trace viewer's Display Aria mode shows the accessibility tree next to the screenshot:
+
+```typescript
+use: {
+  trace: { mode: "on-first-retry", snapshots: { dom: true, aria: true, screen: true } },
+},
 ```
 
 ### View Traces
@@ -105,6 +124,18 @@ npx playwright show-trace trace.zip
 
 # From test-results
 npx playwright show-trace test-results/test-name/trace.zip
+```
+
+### Analyze Traces from the Command Line
+
+Playwright 1.59+ can read a trace in the terminal, which suits agents and headless environments:
+
+```bash
+npx playwright trace open test-results/login-chromium/trace.zip
+npx playwright trace actions --grep="expect"     # list actions with timing and status
+npx playwright trace action 9                    # error, expected/received, available snapshots
+npx playwright trace snapshot 9 --name after     # page state after action 9
+npx playwright trace close
 ```
 
 ### Trace Contents
@@ -154,7 +185,8 @@ test("debug network", async ({ page }) => {
 
   page.on("request", (req) => requests.push(`>> ${req.method()} ${req.url()}`));
   page.on("requestfinished", (req) => {
-    const resp = req.response();
+    // existingResponse() returns the response without waiting (Playwright 1.59+)
+    const resp = req.existingResponse();
     requests.push(`<< ${resp?.status()} ${req.url()}`);
   });
   page.on("requestfailed", (req) => {
@@ -168,6 +200,8 @@ test("debug network", async ({ page }) => {
   if (failures.length) console.log("Failures:", failures);
 });
 ```
+
+For a quick look after the fact, `page.requests()` (Playwright 1.56+) returns the page's last 100 requests without a listener set up in advance. Read them right away, since older entries get collected.
 
 ### Wait for Specific API Response
 
@@ -214,7 +248,7 @@ npx playwright install --with-deps
 
 # Run in Docker (same as CI)
 docker run --rm -v $(pwd):/work -w /work \
-  mcr.microsoft.com/playwright:v1.40.0-jammy \
+  mcr.microsoft.com/playwright:v1.65.2-noble \
   npx playwright test
 ```
 

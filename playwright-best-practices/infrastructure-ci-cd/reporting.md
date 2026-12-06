@@ -31,6 +31,9 @@ npx playwright test --reporter=junit         # CI integration
 # Combine reporters
 npx playwright test --reporter=dot,html
 
+# Add a reporter without replacing the configured ones (Playwright 1.63+)
+npx playwright test --add-reporter=json
+
 # Merge sharded reports
 npx playwright merge-reports --reporter=html ./blob-report
 ```
@@ -70,6 +73,28 @@ export default defineConfig({
 | `junit` | JUnit XML | CI platforms |
 | `github` | PR annotations | GitHub Actions |
 | `blob` | Binary archive | Shard merging |
+| `failures` | Failures and successful retries as they happen, then a summary; no progress output (1.65+) | CI logs, agents |
+| `perfetto` | Trace Event Format timeline, one lane per worker (1.63+) | Finding slow fixtures and workers |
+
+### Keep Only Failures (Playwright 1.65+)
+
+`onlyFailures` on the `html`, `json` and `junit` reporters keeps only tests with unexpected outcomes, flaky tests and interrupted tests. Combined with the `failures` reporter, this gives short output for large suites:
+
+```typescript
+export default defineConfig({
+  reporter: [['failures'], ['html', { onlyFailures: true }]],
+});
+```
+
+### HTML Report Options
+
+| Option | Since | Effect |
+|---|---|---|
+| `title: 'Nightly #1028'` | 1.53 | Title of the report |
+| `noSnippets: true` | 1.54 | No code snippets in the action log |
+| `mergeFiles: true` | 1.62 | Group tests by top-level `describe` instead of by file |
+
+`npx playwright show-report report.zip` opens a zipped report directly (1.60+).
 
 ### JSON Output to File
 
@@ -98,6 +123,8 @@ export default defineConfig({
   ],
 });
 ```
+
+Since Playwright 1.59 the JUnit reporter tells error types apart, so some results that used to be `<failure>` are now `<error>`. Update CI parsers that only count `<failure>`.
 
 ## Custom Reporter
 
@@ -213,6 +240,7 @@ export default defineConfig({
 | `'on-first-retry'` | On first retry after failure | Minimal |
 | `'retain-on-failure'` | Records all, keeps failures | Medium |
 | `'retain-on-first-failure'` | Records all, keeps first failure | Medium |
+| `'retain-on-failure-and-retries'` | Records every run, keeps all attempts of a failing test (1.59+) | Medium |
 
 ### Viewing Traces
 
@@ -257,6 +285,7 @@ use: {
 | `'off'` | Never | None |
 | `'on'` | Every test | High |
 | `'only-on-failure'` | Failed tests | Low |
+| `'on-first-failure'` | First failure of each test only (1.49+) | Low |
 
 ### Video Options
 
@@ -266,6 +295,9 @@ use: {
 | `'on'` | Every test | All | Very high |
 | `'on-first-retry'` | On retry | Retried | Low |
 | `'retain-on-failure'` | Every test | Failed | Medium |
+| `'on-all-retries'` | Every retry | All retries (1.61+) | Low |
+| `'retain-on-first-failure'` | First run only | First run if it failed (1.61+) | Medium |
+| `'retain-on-failure-and-retries'` | Every run | Failed runs and retries (1.61+) | Medium |
 
 ## Artifact Directory Structure
 
