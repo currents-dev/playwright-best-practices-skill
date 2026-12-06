@@ -71,6 +71,13 @@ test("access service worker", async ({ context, page }) => {
 });
 ```
 
+**Service worker network and console (Playwright 1.57+, Chromium only)**: requests made by a service worker are reported on the context and can be mocked with `context.route()` (not `page.route()`). The worker's console messages arrive through `sw.on("console", ...)`. Set `PLAYWRIGHT_DISABLE_SERVICE_WORKER_NETWORK` or `PLAYWRIGHT_DISABLE_SERVICE_WORKER_CONSOLE` to turn these off.
+
+```typescript
+await context.route("**/api/sync", (route) => route.fulfill({ json: { ok: true } }));
+sw.on("console", (msg) => console.log(`[sw] ${msg.text()}`));
+```
+
 ## Registration & Lifecycle
 
 ### Testing SW Update Flow

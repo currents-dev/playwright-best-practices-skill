@@ -26,6 +26,8 @@ export default defineConfig({
 });
 ```
 
+Since Playwright 1.64, device descriptors also set `screen`, so `window.screen` and screen-size media queries match the emulated device. Add `screen: undefined` after the spread to keep the old behaviour.
+
 ### Custom Device Configuration
 
 ```typescript

@@ -50,6 +50,9 @@ page.getByRole("navigation");
 page.getByRole("main");
 page.getByRole("dialog");
 page.getByRole("alert");
+
+// Accessible description (aria-describedby), Playwright 1.60+
+page.getByRole("button", { name: "Delete", description: "Removes the project" });
 ```
 
 ### getByLabel
@@ -127,6 +130,12 @@ page
   .getByRole("listitem")
   .filter({ hasText: "Product" })
   .filter({ has: page.getByText("$9.99") });
+
+// Only visible elements (Playwright 1.51+)
+page.getByTestId("todo-item").filter({ visible: true });
+
+// Same thing as a method (Playwright 1.63+); use it instead of the `:visible` CSS pseudo-class
+page.locator("button").visible();
 ```
 
 ### Chaining
@@ -138,6 +147,19 @@ page.getByRole("article").getByRole("heading");
 // Get parent/ancestor
 page.getByText("Child").locator("..");
 page.getByText("Child").locator("xpath=ancestor::article");
+```
+
+### within() (Playwright 1.64+)
+
+Combine two locators you already have: "this button, within that dialog". `nth()`, `first()` and `last()` resolve inside each parent separately:
+
+```typescript
+const saveButton = page.getByRole("button", { name: "Save" });
+await saveButton.within(page.getByRole("dialog")).click();
+
+// Third cell of every row, not the third cell of the table
+const thirdColumn = page.getByRole("cell").nth(2).within(page.getByRole("row"));
+await expect(thirdColumn).toHaveText(["Apple", "Banana", "Cherry"]);
 ```
 
 ### nth() and first()/last()
@@ -199,6 +221,9 @@ const frame = page.frameLocator("iframe").first();
 // Nested iframes
 const nestedFrame = page.frameLocator("#outer").frameLocator("#inner");
 await nestedFrame.getByText("Content").click();
+
+// Any frame in the page (Playwright 1.63+). Throws if the match is in several frames.
+await page.frameLocator().getByRole("button", { name: "Pay" }).click();
 ```
 
 ## Debugging Locators
@@ -215,6 +240,9 @@ const exists = (await page.getByRole("button").count()) > 0;
 
 // Use Playwright Inspector
 // PWDEBUG=1 npx playwright test
+
+// Readable name in traces and reports (Playwright 1.53+)
+const subscribe = page.getByTestId("btn-sub").describe("Subscribe button");
 ```
 
 ## Common Issues & Solutions
@@ -226,6 +254,8 @@ const exists = (await page.getByRole("button").count()) > 0;
 | Stale element           | Locators are lazy; re-query if DOM changes       |
 | Dynamic IDs             | Use stable attributes like role, text, test-id   |
 | Hidden elements         | Use `{ force: true }` only when necessary        |
+| Action times out on an `inert` element | Playwright 1.65+ waits until the element is not inert; wait for the modal or overlay that sets `inert` to close |
+| Element in a hidden iframe counts as hidden | Playwright 1.64+ treats elements inside a non-visible iframe as hidden; make the iframe visible first |
 
 ## Anti-Patterns to Avoid
 

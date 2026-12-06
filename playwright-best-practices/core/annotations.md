@@ -24,6 +24,11 @@ test("payment flow", async ({ page }) => {
   test.skip(true, "Payment gateway in maintenance");
   // Test body won't execute
 });
+
+// Playwright 1.65+: a description alone also works
+test("refund flow", async ({ page }) => {
+  test.skip("Refunds not implemented yet");
+});
 ```
 
 ### Conditional Skip
@@ -237,6 +242,33 @@ test("verify order", async ({ page }) => {
   });
 });
 ```
+
+### Step Timeouts, Skips and Attachments
+
+```typescript
+test("checkout", async ({ page, isMobile }) => {
+  // Fail the step (and the test) if it takes longer than 5s (Playwright 1.50+)
+  await test.step("Load cart", async () => {
+    await page.goto("/cart");
+  }, { timeout: 5000 });
+
+  // Skip a step without skipping the test (Playwright 1.50+)
+  await test.step.skip("Apply coupon (not ready)", async () => {});
+
+  // The step callback gets a TestStepInfo (Playwright 1.51+)
+  await test.step("Pay", async (step) => {
+    step.skip(isMobile, "Payment form differs on mobile");
+    await step.attach("cart.json", { body: JSON.stringify({ items: 2 }) });
+  });
+
+  // Subtitle and params show next to the step title in reports (Playwright 1.63+)
+  await test.step("Login", async () => {
+    // ...
+  }, { subtitle: "as admin", params: { user: "admin" } });
+});
+```
+
+To fail a test at once from a fixture, hook or route handler, call `test.abort("reason")` (Playwright 1.60+).
 
 ### Step in Page Object
 

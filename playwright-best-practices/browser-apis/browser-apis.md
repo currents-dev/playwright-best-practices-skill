@@ -171,6 +171,8 @@ test("video call with permissions", async ({ context }) => {
 
 ## Clipboard
 
+Since Playwright 1.62, the clipboard in headless mode is isolated from the operating system, so tests that use `navigator.clipboard` neither read nor overwrite the clipboard of the machine running them.
+
 ### Test Copy to Clipboard
 
 ```typescript

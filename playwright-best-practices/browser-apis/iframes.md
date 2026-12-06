@@ -144,6 +144,19 @@ await level3.getByText("Deep content").click();
 
 ### Finding Elements Across Frame Hierarchy
 
+Since Playwright 1.63, `page.frameLocator()` with no selector searches every frame in the page, so you don't have to locate the iframe first. The rest of the locator resolves inside a single frame, and it throws if the element matches in several frames:
+
+```typescript
+test("find element in any frame", async ({ page }) => {
+  await page.goto("/complex-page");
+  await page.frameLocator().getByTestId("submit-btn").click();
+});
+```
+
+Since 1.64, elements inside a hidden iframe (for example `visibility: hidden`) count as hidden for actions, `isVisible()` and `toBeVisible()`.
+
+On Playwright 1.62 or older, search the frames yourself:
+
 ```typescript
 // Helper to search all frames for an element
 async function findInAnyFrame(

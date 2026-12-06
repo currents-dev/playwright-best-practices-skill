@@ -20,6 +20,7 @@ test("example", async ({
   browser, // Browser instance
   browserName, // 'chromium', 'firefox', or 'webkit'
   request, // API request context
+  // mount: component story mounting (Playwright 1.62+), see component-testing.md
 }) => {
   // Each test gets fresh instances
 });
@@ -399,6 +400,8 @@ export const test = base.extend<TestData>({
 | Keep setup minimal | Do heavy lifting in worker-scoped fixtures  |
 | Clean up resources | Use teardown in fixtures, not afterEach     |
 | Avoid shared state | Each fixture instance should be independent |
+| Abort on misuse    | `test.abort("reason")` fails the test at once from a fixture, hook or route handler (1.60+) |
+| Only override options | Since 1.60, overriding a non-option fixture in the config is an error; declare it with `{ option: true }` |
 
 ## Anti-Patterns to Avoid
 

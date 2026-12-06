@@ -37,6 +37,8 @@ export default defineConfig({
 });
 ```
 
+Since Playwright 1.49, `globalSetup` and `globalTeardown` also accept an array of files, so separate concerns (database, cache, feature flags) can live in separate modules: `globalSetup: ["./setup/db.ts", "./setup/cache.ts"]`.
+
 > **Authentication in Global Setup**: For authentication patterns using storage state in global setup, see [fixtures-hooks.md](fixtures-hooks.md#authentication-patterns). Setup projects are generally preferred for authentication as they provide access to Playwright fixtures.
 
 ### Global Setup with Return Value

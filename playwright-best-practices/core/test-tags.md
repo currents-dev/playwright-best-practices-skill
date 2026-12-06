@@ -118,7 +118,12 @@ npx playwright test --grep @fast
 ```bash
 # Run all tests except @slow
 npx playwright test --grep-invert @slow
+
+# Short form (Playwright 1.61+)
+npx playwright test -G @slow
 ```
+
+The HTML report filter also supports negation since Playwright 1.52: `!@slow`, `!checkout.spec.ts` or `!p:firefox`.
 
 ## Filtering by Tags
 

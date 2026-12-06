@@ -80,6 +80,23 @@ test("admin retrieves all accounts", async ({ adminApi }) => {
 });
 ```
 
+**Newer request context features:**
+
+```typescript
+// Throw on any non-2xx/3xx response instead of checking each status (Playwright 1.51+)
+const api = await playwright.request.newContext({ baseURL, failOnStatusCode: true, maxRedirects: 0 }); // maxRedirects: 1.52+
+
+// Typed response body (Playwright 1.63+)
+const resp = await request.get<User>("/api/users/42");
+const user = await resp.json(); // typed as User
+
+// Cookies on a request context (Playwright 1.64+)
+await request.addCookies([{ name: "session-id", value: "42", url: "https://api.myapp.io" }]);
+await request.clearCookies({ name: "session-id" });
+```
+
+Playwright 1.65 changed two request behaviours. String and `URLSearchParams` values of `params` are now appended to a query the URL already has, instead of replacing it. String `data` sent with any `application/json` content type, including `application/json;charset=UTF-8`, is now JSON-encoded unless it already parses as JSON. To send exact bytes (for example a signed body), pass `data: Buffer.from(body, "utf8")`.
+
 ### CRUD Operations
 
 **Use when**: Making HTTP requests — GET, POST, PUT, PATCH, DELETE with headers, query params, and bodies.

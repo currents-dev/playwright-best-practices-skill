@@ -42,6 +42,13 @@ await expect(page.getByRole("img")).toHaveAttribute("alt", /logo/i);
 // CSS
 await expect(page.getByRole("button")).toHaveClass(/primary/);
 await expect(page.getByRole("button")).toHaveCSS("color", "rgb(0, 0, 255)");
+// One class among several, no regex needed (Playwright 1.52+)
+await expect(page.getByRole("listitem", { name: "Ship it" })).toContainClass("done");
+// Computed style of ::before / ::after (Playwright 1.60+)
+await expect(page.getByTestId("badge")).toHaveCSS("content", '"New"', { pseudo: "before" });
+
+// Accessible error message (aria-errormessage), Playwright 1.50+
+await expect(page.getByLabel("Email")).toHaveAccessibleErrorMessage("Enter a valid email");
 
 // Input values
 await expect(page.getByLabel("Email")).toHaveValue("user@example.com");
@@ -64,11 +71,39 @@ await expect(page.getByLabel("Name")).toBeEditable();
 // URL
 await expect(page).toHaveURL("/dashboard");
 await expect(page).toHaveURL(/\/dashboard/);
+// Predicate (Playwright 1.51+)
+await expect(page).toHaveURL((url) => url.searchParams.get("tab") === "billing");
 
 // Title
 await expect(page).toHaveTitle("Dashboard - MyApp");
 await expect(page).toHaveTitle(/dashboard/i);
 ```
+
+### ARIA Snapshot Assertions
+
+`toMatchAriaSnapshot()` (Playwright 1.49+) compares the accessibility tree with a YAML template. One assertion checks the structure of a whole region; partial matching ignores anything the template leaves out.
+
+```typescript
+await expect(page.getByRole("navigation")).toMatchAriaSnapshot(`
+  - list:
+    - /children: equal
+    - listitem:
+      - link "Home":
+        - /url: "/"
+    - listitem:
+      - link "Pricing"
+`);
+
+// Whole page (Playwright 1.60+), same as page.locator("body")
+await expect(page).toMatchAriaSnapshot(`
+  - heading "Dashboard" [level=1]
+`);
+
+// Keep the template in a separate .aria.yml file (Playwright 1.50+)
+await expect(page.getByRole("main")).toMatchAriaSnapshot({ name: "main.aria.yml" });
+```
+
+`/children: equal` (strict child matching) and `/url` (link targets) need Playwright 1.52+. Generate or refresh templates with `npx playwright test --update-snapshots`.
 
 ### Response Assertions
 
@@ -158,6 +193,7 @@ Actions automatically wait for:
 - Element to be stable (no animations)
 - Element to be enabled
 - Element to receive events
+- Element to not be `inert` (Playwright 1.65+)
 
 ```typescript
 // These auto-wait
@@ -232,6 +268,9 @@ await page.waitForFunction(
   (selector) => document.querySelector(selector)?.textContent === "Ready",
   ".status",
 );
+
+// Wait on one element (Playwright 1.62+): the function gets the matched element
+await page.getByTestId("chart").waitForFunction((el) => el.getAttribute("data-ready") === "true");
 ```
 
 ## Polling & Retrying
@@ -274,6 +313,9 @@ await expect
 
 // Poll DOM value
 await expect.poll(() => page.getByTestId("counter").textContent()).toBe("10");
+
+// Soft poll: record the failure and keep going (Playwright 1.61+)
+await expect.soft.poll(() => getQueueSize(page)).toBe(0);
 ```
 
 ## Custom Matchers

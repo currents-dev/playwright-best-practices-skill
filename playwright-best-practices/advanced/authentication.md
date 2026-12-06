@@ -89,6 +89,19 @@ test("authenticated user sees home page", async ({ page }) => {
 });
 ```
 
+**Apps that keep auth outside cookies and localStorage**: opt in to more storage when saving the state.
+
+```typescript
+await context.storageState({
+  path: ".auth/session.json",
+  indexedDB: true,   // Firebase Auth and other IndexedDB tokens (Playwright 1.51+)
+  credentials: true, // virtual WebAuthn passkeys (Playwright 1.62+)
+  opfs: true,        // origin private file system (Playwright 1.63+)
+});
+```
+
+To switch users inside one context, `await context.setStorageState(".auth/admin.json")` (Playwright 1.59+) clears cookies and storage for all origins and loads the new state, with no new context needed. To read or seed web storage directly, use `page.localStorage` and `page.sessionStorage` (Playwright 1.61+), for example `await page.localStorage.setItem("token", "abc")`.
+
 ### Global Setup Authentication
 
 **Use when**: You want to authenticate once before the entire test suite runs.
@@ -404,6 +417,31 @@ test("bypass OAuth entirely via API session injection", async ({
 ```
 
 **Backend requirement**: Your backend must expose a test-only session creation endpoint (guarded by `NODE_ENV=test`) or accept a known test OAuth code.
+
+### Passkeys (WebAuthn)
+
+**Use when**: Your app signs users in with passkeys. Playwright 1.61+ has a virtual authenticator, `context.credentials`, that answers `navigator.credentials.create()` and `.get()` in all browsers, with no hardware key.
+
+```typescript
+test("signs in with a passkey", async ({ browser }) => {
+  const context = await browser.newContext();
+  // A passkey your backend provisioned for the test user (base64url values)
+  await context.credentials.create("example.com", {
+    id: process.env.PASSKEY_ID!,
+    userHandle: process.env.PASSKEY_USER_HANDLE!,
+    privateKey: process.env.PASSKEY_PRIVATE_KEY!,
+    publicKey: process.env.PASSKEY_PUBLIC_KEY!,
+  });
+  await context.credentials.install();
+
+  const page = await context.newPage();
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+});
+```
+
+Or let a setup test register a passkey through the app, save it with `storageState({ path, credentials: true })` (Playwright 1.62+), and load that state in later tests.
 
 ### MFA Handling
 

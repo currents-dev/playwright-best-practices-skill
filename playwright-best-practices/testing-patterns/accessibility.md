@@ -236,6 +236,26 @@ test("correct ARIA roles", async ({ page }) => {
 });
 ```
 
+### Accessibility Tree Snapshots
+
+`toMatchAriaSnapshot()` (Playwright 1.49+) checks roles, accessible names and structure of a region in one assertion. It catches a missing label or a heading level change that axe may not flag:
+
+```typescript
+test("checkout form exposes the right structure", async ({ page }) => {
+  await page.goto("/checkout");
+  await expect(page.getByRole("form", { name: "Shipping" })).toMatchAriaSnapshot(`
+    - heading "Shipping address" [level=2]
+    - textbox "Full name"
+    - combobox "Country"
+    - button "Continue"
+  `);
+});
+```
+
+Generate templates with codegen's aria snapshot picker or `--update-snapshots`. See [assertions-waiting.md](../core/assertions-waiting.md#aria-snapshot-assertions) for strict matching and storing templates in files. Since Playwright 1.65, text the browser does not render (for example inside a closed `<details>`) is no longer part of accessible names or aria snapshots, which can change existing snapshots.
+
+`page.accessibility` was removed in Playwright 1.57. Use aria snapshots or axe-core instead.
+
 ### ARIA States
 
 ```typescript
@@ -257,6 +277,8 @@ test("aria-expanded updates correctly", async ({ page }) => {
   await expect(panel).toBeVisible();
 });
 ```
+
+For field errors wired with `aria-errormessage`, assert with `toHaveAccessibleErrorMessage()` (Playwright 1.50+): `await expect(page.getByLabel("Email")).toHaveAccessibleErrorMessage("Enter a valid email")`.
 
 ### Live Regions
 
@@ -334,6 +356,8 @@ test("works in high contrast mode", async ({ page }) => {
   await expect(page).toHaveScreenshot("high-contrast.png");
 });
 ```
+
+Since Playwright 1.63, `reducedMotion`, `forcedColors` and `contrast` (1.51+ in `emulateMedia`) can be set for a whole project with `use: { forcedColors: "active" }` instead of calling `emulateMedia()` in each test.
 
 ### Reduced Motion
 
